@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline Translator Steroid</title><meta name="description" content="Offline phrasebook translator in 6 languages, no account, no network.">
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#111827;color:#e5e7eb}
+header{padding:30px 20px;color:#fff}h1{margin:0 0 6px;font-size:clamp(26px,5vw,42px)}header p{margin:0;opacity:.96;max-width:760px;line-height:1.45}
+main{max-width:980px;margin:0 auto;padding:18px;display:grid;gap:16px}.card{background:#1f2937;border:1px solid #374151;border-radius:16px;padding:18px}
+button,input,select,textarea{font:inherit;border-radius:10px;border:1px solid #4b5563;padding:10px 12px;background:#111827;color:#e5e7eb}
+button{border:0;color:#fff;cursor:pointer;font-weight:600}button.ghost{background:#374151}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}small{color:#9ca3af;line-height:1.5}:focus-visible{outline:3px solid #facc15;outline-offset:2px} header{background:linear-gradient(120deg,#0369a1,#22d3ee)}button{background:#0369a1}
+textarea{width:100%;min-height:90px}#out{font-size:24px;font-weight:700;line-height:1.4;min-height:40px}
+select{flex:1;min-width:140px}ul{list-style:none;padding:0;display:grid;gap:8px}
+li{background:#111827;border:1px solid #374151;border-radius:10px;padding:8px 12px}</style></head><body>
+<header><h1>🌍 Offline Translator Steroid</h1><p>A real offline phrasebook: 90 words and phrases in English, Français, Español, Deutsch, Italiano and Português — every pair, no network, no account.</p></header>
+<main>
+<section class="card"><div class="row"><select id="from" aria-label="From language"></select>
+<button id="swap" class="ghost" type="button">⇄ Swap</button><select id="to" aria-label="To language"></select></div>
+<p><textarea id="input" placeholder="Type a word or phrase… (try: thank you / merci / where is)"></textarea></p>
+<div class="row"><button id="go" type="button">Translate</button><button id="copy" class="ghost" type="button">Copy</button>
+<button id="speak" class="ghost" type="button">🔊 Listen</button><button id="fav" class="ghost" type="button">☆ Save</button></div>
+<p id="out" aria-live="polite"></p><p><small id="note"></small></p></section>
+<section class="card"><h2>⭐ Saved phrases</h2><ul id="favs"></ul></section>
+<section class="card"><h2>📖 Phrasebook</h2>
+<div class="row"><input id="q" type="search" placeholder="Search the phrasebook…" style="flex:1;min-width:180px"></div>
+<ul id="book"></ul></section>
+<p><small>Honest limit: this is a curated phrasebook, not full machine translation. Unknown words are shown in [brackets]. Everything runs locally and works offline after first load.</small></p>
+</main>
+<script>
+const LANGS=["English", "Français", "Español", "Deutsch", "Italiano", "Português"],WORDS=[["hello", "bonjour", "hola", "hallo", "ciao", "olá"], ["thank you", "merci", "gracias", "danke", "grazie", "obrigado"], ["please", "s'il vous plaît", "por favor", "bitte", "per favore", "por favor"], ["yes", "oui", "sí", "ja", "sì", "sim"], ["no", "non", "no", "nein", "no", "não"], ["goodbye", "au revoir", "adiós", "auf Wiedersehen", "arrivederci", "adeus"], ["good morning", "bonjour", "buenos días", "guten Morgen", "buongiorno", "bom dia"], ["good night", "bonne nuit", "buenas noches", "gute Nacht", "buona notte", "boa noite"], ["excuse me", "excusez-moi", "perdón", "Entschuldigung", "mi scusi", "com licença"], ["sorry", "désolé", "lo siento", "es tut mir leid", "mi dispiace", "desculpe"], ["help", "aide", "ayuda", "Hilfe", "aiuto", "ajuda"], ["water", "eau", "agua", "Wasser", "acqua", "água"], ["food", "nourriture", "comida", "Essen", "cibo", "comida"], ["house", "maison", "casa", "Haus", "casa", "casa"], ["car", "voiture", "coche", "Auto", "auto", "carro"], ["train", "train", "tren", "Zug", "treno", "comboio"], ["airport", "aéroport", "aeropuerto", "Flughafen", "aeroporto", "aeroporto"], ["hotel", "hôtel", "hotel", "Hotel", "hotel", "hotel"], ["street", "rue", "calle", "Straße", "strada", "rua"], ["city", "ville", "ciudad", "Stadt", "città", "cidade"], ["friend", "ami", "amigo", "Freund", "amico", "amigo"], ["family", "famille", "familia", "Familie", "famiglia", "família"], ["child", "enfant", "niño", "Kind", "bambino", "criança"], ["man", "homme", "hombre", "Mann", "uomo", "homem"], ["woman", "femme", "mujer", "Frau", "donna", "mulher"], ["day", "jour", "día", "Tag", "giorno", "dia"], ["night", "nuit", "noche", "Nacht", "notte", "noite"], ["today", "aujourd'hui", "hoy", "heute", "oggi", "hoje"], ["tomorrow", "demain", "mañana", "morgen", "domani", "amanhã"], ["yesterday", "hier", "ayer", "gestern", "ieri", "ontem"], ["money", "argent", "dinero", "Geld", "soldi", "dinheiro"], ["price", "prix", "precio", "Preis", "prezzo", "preço"], ["open", "ouvert", "abierto", "offen", "aperto", "aberto"], ["closed", "fermé", "cerrado", "geschlossen", "chiuso", "fechado"], ["big", "grand", "grande", "groß", "grande", "grande"], ["small", "petit", "pequeño", "klein", "piccolo", "pequeno"], ["good", "bon", "bueno", "gut", "buono", "bom"], ["bad", "mauvais", "malo", "schlecht", "cattivo", "mau"], ["hot", "chaud", "caliente", "heiß", "caldo", "quente"], ["cold", "froid", "frío", "kalt", "freddo", "frio"], ["left", "gauche", "izquierda", "links", "sinistra", "esquerda"], ["right", "droite", "derecha", "rechts", "destra", "direita"], ["where is", "où est", "dónde está", "wo ist", "dov'è", "onde está"], ["how much", "combien", "cuánto", "wie viel", "quanto", "quanto"], ["i love you", "je t'aime", "te quiero", "ich liebe dich", "ti amo", "eu te amo"], ["welcome", "bienvenue", "bienvenido", "willkommen", "benvenuto", "bem-vindo"], ["congratulations", "félicitations", "felicidades", "Glückwunsch", "congratulazioni", "parabéns"], ["doctor", "médecin", "médico", "Arzt", "medico", "médico"], ["pharmacy", "pharmacie", "farmacia", "Apotheke", "farmacia", "farmácia"], ["police", "police", "policía", "Polizei", "polizia", "polícia"], ["hospital", "hôpital", "hospital", "Krankenhaus", "ospedale", "hospital"], ["ticket", "billet", "billete", "Ticket", "biglietto", "bilhete"], ["passport", "passeport", "pasaporte", "Reisepass", "passaporto", "passaporte"], ["breakfast", "petit déjeuner", "desayuno", "Frühstück", "colazione", "pequeno-almoço"], ["lunch", "déjeuner", "almuerzo", "Mittagessen", "pranzo", "almoço"], ["dinner", "dîner", "cena", "Abendessen", "cena", "jantar"], ["coffee", "café", "café", "Kaffee", "caffè", "café"], ["tea", "thé", "té", "Tee", "tè", "chá"], ["bread", "pain", "pan", "Brot", "pane", "pão"], ["cheese", "fromage", "queso", "Käse", "formaggio", "queijo"], ["apple", "pomme", "manzana", "Apfel", "mela", "maçã"], ["dog", "chien", "perro", "Hund", "cane", "cão"], ["cat", "chat", "gato", "Katze", "gatto", "gato"], ["book", "livre", "libro", "Buch", "libro", "livro"], ["school", "école", "escuela", "Schule", "scuola", "escola"], ["work", "travail", "trabajo", "Arbeit", "lavoro", "trabalho"], ["love", "amour", "amor", "Liebe", "amore", "amor"], ["time", "temps", "tiempo", "Zeit", "tempo", "tempo"], ["one", "un", "uno", "eins", "uno", "um"], ["two", "deux", "dos", "zwei", "due", "dois"], ["three", "trois", "tres", "drei", "tre", "três"], ["four", "quatre", "cuatro", "vier", "quattro", "quatro"], ["five", "cinq", "cinco", "fünf", "cinque", "cinco"], ["ten", "dix", "diez", "zehn", "dieci", "dez"], ["hundred", "cent", "cien", "hundert", "cento", "cem"], ["morning", "matin", "mañana", "Morgen", "mattina", "manhã"], ["evening", "soir", "tarde", "Abend", "sera", "tarde"], ["week", "semaine", "semana", "Woche", "settimana", "semana"], ["year", "année", "año", "Jahr", "anno", "ano"], ["happy", "heureux", "feliz", "glücklich", "felice", "feliz"], ["beautiful", "beau", "hermoso", "schön", "bello", "bonito"], ["fast", "rapide", "rápido", "schnell", "veloce", "rápido"], ["slow", "lent", "lento", "langsam", "lento", "lento"], ["new", "nouveau", "nuevo", "neu", "nuovo", "novo"], ["old", "vieux", "viejo", "alt", "vecchio", "velho"], ["free", "gratuit", "gratis", "kostenlos", "gratis", "grátis"], ["see you soon", "à bientôt", "hasta pronto", "bis bald", "a presto", "até logo"], ["how are you", "comment allez-vous", "cómo estás", "wie geht es dir", "come stai", "como estás"], ["i understand", "je comprends", "entiendo", "ich verstehe", "capisco", "eu entendo"], ["i do not understand", "je ne comprends pas", "no entiendo", "ich verstehe nicht", "non capisco", "não entendo"]];
+const $=id=>document.getElementById(id);
+LANGS.forEach((l,i)=>{["from","to"].forEach(id=>{const o=document.createElement("option");o.value=i;o.textContent=l;$(id).appendChild(o);});});
+$("from").value=0;$("to").value=1;
+let favs=JSON.parse(localStorage.getItem("offline-translator-favs")||"[]");
+function norm(s){return s.toLowerCase().trim().replace(/[.!?]+$/,"");}
+function translate(text,from,to){
+ const t=norm(text);if(!t)return{t:"",known:0,total:0};
+ const exact=WORDS.find(w=>norm(w[from])===t);
+ if(exact)return{t:exact[to],known:1,total:1};
+ let known=0;const parts=t.split(/\s+/);
+ const out=parts.map(p=>{const w=WORDS.find(x=>norm(x[from])===p);if(w){known++;return w[to];}return "["+p+"]";});
+ return{t:out.join(" "),known,total:parts.length};}
+function run(){const r=translate($("input").value,+$("from").value,+$("to").value);
+$("out").textContent=r.t;
+$("note").textContent=r.total?("Known: "+r.known+"/"+r.total+" — phrasebook of "+WORDS.length+" entries × "+LANGS.length+" languages."):"";}
+$("go").onclick=run;$("input").oninput=run;$("from").onchange=()=>{run();renderBook();};$("to").onchange=()=>{run();renderBook();};
+$("swap").onclick=()=>{const a=$("from").value;$("from").value=$("to").value;$("to").value=a;
+if($("out").textContent)$("input").value=$("out").textContent.replace(/\[|\]/g,"");run();renderBook();};
+$("copy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($("out").textContent);
+$("copy").textContent="Copied ✓";setTimeout(()=>$("copy").textContent="Copy",1500);};
+$("speak").onclick=()=>{try{const u=new SpeechSynthesisUtterance($("out").textContent);
+u.lang=["en-GB","fr-FR","es-ES","de-DE","it-IT","pt-PT"][$("to").value];speechSynthesis.speak(u);}catch(e){}};
+function renderFavs(){$("favs").innerHTML=favs.length?"":"<li><small>Nothing saved yet.</small></li>";
+favs.forEach((f,i)=>{const li=document.createElement("li");li.textContent=f+"  ";
+const b=document.createElement("button");b.type="button";b.className="ghost";b.textContent="✕";
+b.onclick=()=>{favs.splice(i,1);localStorage.setItem("offline-translator-favs",JSON.stringify(favs));renderFavs();};
+li.appendChild(b);$("favs").appendChild(li);});}
+$("fav").onclick=()=>{if(!$("out").textContent)return;
+favs.push($("input").value+" → "+$("out").textContent);
+localStorage.setItem("offline-translator-favs",JSON.stringify(favs));renderFavs();};
+function renderBook(){const q=norm($("q").value),f=+$("from").value,t=+$("to").value;$("book").innerHTML="";
+WORDS.filter(w=>!q||w.some(x=>norm(x).includes(q))).slice(0,60).forEach(w=>{
+const li=document.createElement("li");li.textContent=w[f]+" → "+w[t];
+li.style.cursor="pointer";li.title="Tap to use";
+li.onclick=()=>{$("input").value=w[f];run();};$("book").appendChild(li);});}
+$("q").oninput=renderBook;renderFavs();renderBook();
+</script></body></html>

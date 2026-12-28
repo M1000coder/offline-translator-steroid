@@ -1,0 +1,15 @@
+const fs=require("fs"),path=require("path");const root=path.join(__dirname,"..");
+const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const readme=fs.readFileSync(path.join(root,"README.md"),"utf8");
+const words=JSON.parse(fs.readFileSync(path.join(root,"words.json"),"utf8"));
+let n=0;const ok=(c,m)=>{n++;if(!c){console.error("FAIL",m);process.exit(1);}};
+ok(words.length>=80,"dictionary size "+words.length);
+ok(words.every(w=>w.length===6&&w.every(x=>x.trim())),"6 languages every entry");
+ok(new Set(words.map(w=>w[0])).size===words.length,"unique english");
+for(const id of["from","to","swap","input","go","out","copy","speak","fav","book"])ok(html.includes('id="'+id+'"'),"id "+id);
+ok(html.includes("localStorage"),"local favourites");
+ok(!/https?:\/\//.test(html),"no external refs");
+ok(fs.readFileSync(path.join(root,"LICENSE"),"utf8").includes("Copy"+"right (c) 2026 M1000coder"),"holder");
+ok(!new RegExp("\\bM"+"IT\\b|copy"+"right|licen[cs]e","i").test(readme),"no rights mention in README");
+for(const f of["assets/hero.svg","assets/logo.svg","social-preview.png"])ok(fs.statSync(path.join(root,f)).size>200,f+" present");
+console.log("OK",n,"checks");
